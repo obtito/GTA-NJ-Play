@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <link rel="icon" href="./assets/plan/mark.svg"><title>南京 · 3D 交互场景 ｜ GTA-NJ</title>
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/night-trip.css" />
+  <link rel="stylesheet" href="./css/night-album.css" />
+  <link rel="stylesheet" href="./css/night-framing.css" />
+  
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene"></canvas>
+
+    
+    <div id="loading">
+      <div class="load-box">
+        <div class="load-title">南 京</div>
+        <div class="load-sub">NANJING · 3D INTERACTIVE CITY</div>
+        <div class="load-bar"><i id="loadBar" role="progressbar" aria-label="南京主城加载进度" aria-valuenow="0"></i></div>
+        <div id="loadText" class="load-text" role="status">正在生成城市……</div>
+      </div>
+    </div>
+
+    <script>
+
+      (() => {
+        const lines = [
+          ['新街口几号口见？', '等一下，我还在找地面。'],
+          ['老板，来两袋卤子！', '好嘞，顺便斩半只烤鸭？'],
+          ['到紫峰了？', '没，半小时前就看见了。'],
+          ['出南京站谁接我？', '玄武湖，在南广场等你呢。'],
+          ['走，绕玄武湖散个步。', '你下午没事啊？'],
+          ['怎么又来夫子庙了？', '又有朋友来南京了。'],
+          ['鸡鸣寺的樱花开了吗？', '人倒是开满了。'],
+          ['南京哪家鸭子最好吃？', '我家楼下那家。'],
+          ['你会讲南京话吗？', '阿要辣油啊？'],
+          ['南京大萝卜怎么卖？', '哎，你打听我身价啊？'],
+        ];
+        const [cue, reply] = lines[Math.floor(Math.random() * lines.length)];
+        const talk = document.createElement('div');
+        talk.className = 'load-talk';
+        talk.innerHTML = '<span>金陵闲话</span><p></p><strong></strong>';
+        talk.querySelector('p').textContent = '「' + cue + '」';
+        talk.querySelector('strong').textContent = '「' + reply + '」';
+        document.querySelector('#loading .load-box').append(talk);
+      })();
+    </script>
+
+    
+    <header id="topbar" class="panel">
+      <div class="brand">
+        <span class="brand-mark">宁</span>
+        <div class="brand-txt">
+          <h1>南京 · 3D 交互场景</h1>
+          <p id="brandSub">真实街区轮廓 · 地标漫游 · 实时昼夜</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn primary" id="btnDrive" title="从中山路出发 · M 选择任务和座驾">自由驾驶</button>
+        <a class="btn ghost" id="streetLink" href="./zhongshan.html" title="进入等比近景样街">中山路 300 米</a>
+        <button class="btn ghost" id="btnIndex" aria-controls="listPanel" aria-expanded="false">地标</button>
+        <div id="searchWrap">
+          <input id="search" type="text" placeholder="搜索地标…" autocomplete="off" />
+        </div>
+        <a class="btn ghost" href="./preview-gates.html" title="逐门查看现状模型">城门检视</a>
+        <button class="btn ghost" id="btnQuality" title="画质预设与高级视觉设置（阴影/SSAO/反射/泛光/分辨率）">画质</button>
+        <button class="btn ghost" id="btnCinema" title="一键电影运镜巡游 11 大金陵地标（含烟雨/初雪/晨雾）">电影巡游</button>
+        <button class="btn ghost" id="btnPhoto" title="进入实景拍照模式（隐藏 UI · 焦距/曝光 · 导出 PNG）">拍照</button>
+        <button class="btn ghost" id="btnHelp" title="帮助">操作说明</button>
+        <button class="btn ghost" id="btnCollapse" title="收起面板">收起</button>
+      </div>
+    </header>
+
+    
+    <div id="weatherBar" class="panel" aria-label="四季、梧桐大道与天气">
+      <select id="treeSeason" aria-label="梧桐季节">
+        <option value="spring">春 · 新绿</option>
+        <option value="summer" selected>夏 · 浓荫</option>
+        <option value="autumn">秋 · 金黄</option>
+        <option value="winter">冬 · 疏枝</option>
+      </select>
+      <button class="grove-btn" data-grove="avenue" title="到陵园路树下">梧桐大道</button>
+      <button class="grove-btn" data-grove="necklace" title="从空中看梧桐环抱美龄宫">俯瞰项链</button>
+      <button class="grove-btn" data-grove="palace" title="近看绿琉璃瓦和观凤台">美龄宫</button>
+      <button class="wx-btn active" data-wx="clear" title="晴空朗日">晴朗</button>
+      <button class="wx-btn" data-wx="rain" title="斜雨幕 · 湿润水洼反光 · 暖窗点亮">金陵烟雨</button>
+      <button class="wx-btn" data-wx="snow" title="飘雪粒子 · 屋顶与紫金山覆雪">金陵初雪</button>
+      <button class="wx-btn" data-wx="fog" title="低谷高度雾 · 江面薄霭">江面晨雾</button>
+    </div>
+
+    
+    <aside id="listPanel" class="panel">
+      <div class="panel-head">
+        <span>地标索引</span>
+        <span id="listCount" class="chip-count">24</span>
+      </div>
+      <div id="listBody" class="list-body"></div>
+      <div class="panel-foot">
+        <div class="legend" id="legend"></div>
+      </div>
+    </aside>
+
+    
+    <section id="infoCard" class="panel hidden">
+      <button class="close" id="infoClose" aria-label="关闭">×</button>
+      <div id="infoCat" class="info-cat">现代地标</div>
+      <h2 id="infoName">紫峰大厦</h2>
+      <div id="infoEn" class="info-en">Zifeng Tower</div>
+      <div id="infoTags" class="tags"></div>
+      <div id="streetAccess" hidden>
+        <div id="accessStreet"></div>
+        <div class="street-actions">
+          <button class="btn primary" id="btnDriveHere" title="从附近的道路开始驾驶">从附近出发</button>
+          <button class="btn ghost" id="btnNavigate" title="从中山路出发，已验证道路提供导航，覆盖区外仅提示直线方位">驾车前往</button>
+        </div>
+      </div>
+      <div id="zifengAccess" hidden>
+        <div class="street-actions">
+          <button class="btn primary" id="btnZifengWalk">从泊位步行</button>
+          <button class="btn ghost" id="btnZifengView">紫峰取景点</button>
+        </div>
+      </div>
+      <div id="infoDesc" class="desc"></div>
+      <div class="sub-head">地标数据</div>
+      <table id="infoSpec" class="spec"></table>
+      <div class="sub-head">位置</div>
+      <div id="infoCoord" class="coord"></div>
+      <div class="info-actions">
+        <button class="btn primary" id="btnFly">飞抵此处</button>
+        <button class="btn ghost" id="btnOrbit">环绕浏览</button>
+      </div>
+    </section>
+
+    
+    <div id="toolbar" class="panel">
+      <div class="grp">
+        <label class="lbl">时刻 <b id="timeVal">15:00</b></label>
+        <input id="timeSlider" type="range" min="0" max="24" step="0.1" value="15" />
+      </div>
+      <div class="grp btns">
+        <button class="btn tiny" data-time="6.5">清晨</button>
+        <button class="btn tiny" data-time="12.5">正午</button>
+        <button class="btn tiny" data-time="18.3">黄昏</button>
+        <button class="btn tiny" data-time="22.5">夜景</button>
+      </div>
+      <div class="sep"></div>
+      <div class="grp toggles">
+        <button class="btn toggle active" id="tgLabels">标签</button>
+        <button class="btn toggle active" id="tgCars">车流</button>
+        <button class="btn toggle active" id="tgShadow">阴影</button>
+        <button class="btn toggle active" id="tgBloom" title="切换夜景与黄昏 HDR 辉光">辉光</button>
+        <button class="btn toggle" id="tgAudio" title="切换程序化南京环境声景（风声/江浪/城区/雨声）">声景</button>
+        <button class="btn toggle" id="tgAuto">自动昼夜</button>
+        <button class="btn toggle" id="tgSpin">环绕</button>
+      </div>
+      <div class="sep"></div>
+      <div class="grp btns">
+        <button class="btn tiny" id="btnGrow">城市生长</button>
+        <button class="btn tiny" id="btnReset">重置视角</button>
+        <button class="btn tiny" id="btnFull">全屏</button>
+      </div>
+    </div>
+
+    
+    <div id="minimapWrap" class="panel">
+      <canvas id="minimap" width="168" height="168"></canvas>
+      <div class="mm-cap">城市总览 · 点击定位</div>
+    </div>
+
+    <section id="driveRadar" aria-label="行车地图">
+      <div class="radar-top"><strong id="driveStreet"></strong><button id="driveMapScale" type="button">全城</button></div>
+      <canvas id="driveMap" width="384" height="384" aria-label="北向行车地图，点选道路设标"></canvas>
+      <div id="driveDirection" hidden>
+        <svg id="driveBearing" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21V3m-7 7 7-7 7 7"/>
+        </svg>
+        <div><strong id="driveRange"></strong><span id="driveAction"></span></div>
+        <button type="button" id="clearWaypoint" title="清除标记" aria-label="清除标记">×</button>
+      </div>
+      <div id="driveDestination"></div>
+      <div id="driveRoutes" role="group" aria-label="选择导航终点" hidden>
+        <button type="button" data-route="A" aria-label="导航至紫峰 A 泊位">紫峰 A</button>
+        <button type="button" data-route="B" aria-label="导航至紫峰 B 泊位">紫峰 B</button>
+        <button type="button" data-route="home" aria-label="导航至新街口">新街口</button>
+      </div>
+    </section>
+    <div id="driveTouch" aria-label="触屏驾驶">
+      <div>
+        <button data-key="KeyA" aria-label="左转">←</button>
+        <button data-key="KeyD" aria-label="右转">→</button>
+      </div>
+      <div>
+        <button data-key="Space">手刹</button>
+        <button data-key="KeyS">刹车<br>倒车</button>
+        <button data-key="KeyW">油门</button>
+      </div>
+    </div>
+    
+    <div id="stats" class="panel">
+      <span id="statFps">-- FPS</span>
+      <span id="statBuild">-- 建筑</span>
+      <span id="statCam">--</span>
+      <span id="statLoad" title="本次页面加载时间——若与当前时间不符，说明看到的是缓存页">--</span>
+    </div>
+
+    
+    <div id="labels"></div>
+
+    
+    <section id="qualityPanel" class="panel hidden" aria-label="画质与视觉设置">
+      <div class="qp-head">
+        <span>画质与视觉设置</span>
+        <button class="close" id="qpClose" aria-label="关闭">×</button>
+      </div>
+      <div class="qp-row">
+        <span class="qp-lbl">预设档位</span>
+        <div class="qp-seg" id="qpPresets">
+          <button class="qp-btn" data-preset="performance">性能</button>
+          <button class="qp-btn active" data-preset="balanced">均衡</button>
+          <button class="qp-btn" data-preset="high">高画质</button>
+          <button class="qp-btn" data-preset="ultra">极致</button>
+        </div>
+      </div>
+      <div class="qp-row">
+        <span class="qp-lbl">阴影分辨率</span>
+        <div class="qp-seg" id="qpShadow">
+          <button class="qp-btn" data-shadow="1024">1024</button>
+          <button class="qp-btn active" data-shadow="2048">2048</button>
+          <button class="qp-btn" data-shadow="4096">4096</button>
+        </div>
+      </div>
+      <div class="qp-row">
+        <span class="qp-lbl">水面反射</span>
+        <div class="qp-seg" id="qpRefl">
+          <button class="qp-btn" data-refl="off">关</button>
+          <button class="qp-btn" data-refl="low">低</button>
+          <button class="qp-btn active" data-refl="med">中</button>
+          <button class="qp-btn" data-refl="high">高</button>
+        </div>
+      </div>
+      <div class="qp-row">
+        <span class="qp-lbl">分辨率上限</span>
+        <div class="qp-seg" id="qpDpr">
+          <button class="qp-btn" data-dpr="1.0">1.0×</button>
+          <button class="qp-btn active" data-dpr="1.5">1.5×</button>
+          <button class="qp-btn" data-dpr="2.0">2.0×</button>
+        </div>
+      </div>
+      <div class="qp-row inline">
+        <label class="qp-lbl" for="qpSsaoToggle">SSAO 环境遮蔽（试点）</label>
+        <button class="btn tiny toggle" id="qpSsaoToggle">关</button>
+      </div>
+      <div class="qp-row">
+        <span class="qp-lbl">SSAO 强度 <b id="qpSsaoVal">0.55</b></span>
+        <input id="qpSsaoSlider" type="range" min="0.15" max="1.0" step="0.05" value="0.55" />
+      </div>
+      <div class="qp-row">
+        <span class="qp-lbl">泛光强度 <b id="qpBloomVal">1.00</b></span>
+        <input id="qpBloomSlider" type="range" min="0" max="1.6" step="0.05" value="1.0" />
+      </div>
+      <div class="qp-row inline">
+        <span class="qp-lbl">4× HDR MSAA</span>
+        <button class="btn tiny toggle active" id="qpMsaaToggle">开</button>
+      </div>
+      <div class="qp-foot" id="qpMeta">当前：均衡 · 阴影 2048 · 反射 640×360</div>
+    </section>
+
+    
+    <div id="help" class="panel hidden">
+      <button class="close" id="helpClose" aria-label="关闭">×</button>
+      <h3>操作说明</h3>
+      <p class="note"><a href="./plan.html" target="_blank" rel="noopener">试玩入口与说明 ↗</a></p>
+      <ul>
+        <li><b>左键拖拽</b> 旋转视角</li>
+        <li><b>滚轮 / 双指</b> 缩放</li>
+        <li><b>右键拖拽</b> 平移</li>
+        <li><b>点击地标或标签</b> 查看建模数据</li>
+        <li><b>点击小地图</b> 快速定位</li>
+        <li><b>自由驾驶</b> 从中山路出发，或在地标卡片选择附近道路。<a href="./?drive=free&amp;route=A">从新街口试驾至紫峰 A 泊位</a></li>
+        <li><b>WASD / 方向键</b> 行驶，空格手刹，Shift 冲刺</li>
+        <li><b>M</b> 任务与车库，C 视角，V 换车，R 复位，Esc 退出</li>
+        <li><b>行车地图</b> 点路设标，或选择紫峰 A、B 泊位和新街口。沿青色实线行驶，标有「直线方位」的目标需自行选路。</li>
+      </ul>
+      <div class="sub-head">尺度说明</div>
+      <p class="note">建筑数据来自 Overture Maps、© OpenStreetMap contributors 和 East Asian Buildings。<a href="./docs/ATTRIBUTION.md" target="_blank" rel="noopener">来源与署名</a></p>
+      <p class="note">新街口和鼓楼试点使用 Overture 建筑轮廓，多数楼高为估算。道路、隧道和车速经过游戏化调整。</p>
+      <p class="note">城墙与门体长宽高均为 1 单位 = 30 m，与城市竖向同尺、保持等比；墙线走向按 1 单位 = 100 m 地理落位。其余城市地形竖向仍有夸张；街区与墙线为示意。城门按今天的形制建模，已核实尺寸与估算范围可在「城门检视」中查看。</p>
+    </div>
+
+    <div id="hint">左键拖拽旋转 · 滚轮缩放 · 右键平移 · 点击地标查看建模数据</div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

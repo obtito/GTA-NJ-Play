@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>中山路 300 米 · 南京开放世界</title>
+  <link rel="icon" href="./assets/plan/mark.svg">
+  <link rel="stylesheet" href="./css/street.css">
+  
+</head>
+<body>
+  <canvas id="view" tabindex="-1" aria-label="中山路三维样街，可拖动观察"></canvas>
+  <header class="glass">
+    <a href="./index.html?lm=xinjiekou" title="回到主城" aria-label="回到主城">←</a>
+    <div><h1>新街口 · 中山路</h1><small>北向 300 米　/　精修样街</small></div>
+  </header>
+  <nav class="glass" aria-label="场景光照">
+    <button data-light="day">日景</button><button data-light="dusk">黄昏</button><button data-light="night">夜景</button>
+    <button id="rain" aria-pressed="false">雨天</button>
+  </nav>
+  <div id="motion-labels" hidden>
+    <div><span>旧版 · 程序步态 <b id="legacy-stage"></b></span></div>
+    <div><span>新版 · 真人动捕 <b id="capture-stage"></b></span></div>
+  </div>
+  <div id="portrait" class="glass" role="group" aria-label="观察人物" hidden>
+    <div class="portrait-lenses">
+      <button data-lens="face">面部</button><button data-lens="body">全身</button><button data-lens="profile">侧面</button><button data-lens="street">街景</button>
+    </div>
+    <div class="portrait-actions">
+      <button id="stride" title="空格键播放或定格">播放</button>
+      <button id="slow" aria-pressed="false" title="以一半速度播放">半速</button>
+      <button id="split" aria-pressed="false" title="同一写实模型，比较两种步态">同屏对比</button>
+      <button id="original" title="切换至原始程序人物">看原版</button>
+    </div>
+    <div id="motion-track">
+      <select id="motion-stage" aria-label="跳转至动捕阶段" title="选择动捕片段">
+        <option value="start">起步</option><option value="walk">直行</option><option value="brake">减速</option>
+        <option value="idle">停步</option><option value="turn">转身</option>
+      </select>
+      <input id="motion-time" type="range" min="0" step=".01" value="0" aria-label="拖动查看步态并定格">
+      <output id="elapsed" aria-live="off" for="motion-time">0.00 s</output>
+    </div>
+  </div>
+  <div id="readout" class="glass">
+    <div class="meters"><b id="speed">0</b><small id="unit">km/h</small><span id="car">驾驶</span></div>
+    <div class="route"><span id="station">38 m</span><progress value="38" max="300"></progress>300 m</div>
+  </div>
+  <div id="modes" class="glass">
+    <button data-mode="chase">跟车</button><button data-mode="hood">引擎盖</button><button data-mode="walk">步行</button><button data-mode="aerial">俯瞰</button>
+    <button id="switch">换车</button><button id="reset">复位</button>
+  </div>
+  <div id="links" class="glass"><button id="park" title="靠边停车 P">靠边停车</button><button id="help">导览</button><button id="hide" title="隐藏界面 H">取景</button><a href="./plan.html">试玩 ↗</a></div>
+  <aside id="parking" class="glass" hidden aria-label="靠边停车练习">
+    <div class="park-summary"><b id="park-status">德基 · 靠边停车</b><strong id="park-distance"></strong></div>
+    <span role="status" id="park-action"></span>
+    <div class="park-summary"><small id="park-offset"></small><button id="retry-stop">重试</button><button id="leave">退出</button></div>
+    <div class="meter-track"><i id="park-meter"></i></div>
+  </aside>
+  <p id="hint" role="status">WASD 行驶　·　拖动环视　·　C 切换视角　·　V 换车</p>
+  <div id="touch"><button data-key="KeyA" aria-label="左">◀</button><button data-key="KeyD" aria-label="右">▶</button>
+    <button data-key="KeyS" aria-label="后退">▼</button><button data-key="KeyW" aria-label="前进">▲</button>
+    <button data-key="Space" id="brake" hidden>刹车</button></div>
+  <button id="show">显示界面</button>
+  <dialog>
+    <form method="dialog">
+      <h2>探索中山路</h2>
+      <p><label>梧桐季节　<select id="street-season">
+        <option value="spring">春 · 新绿</option><option value="summer" selected>夏 · 浓荫</option>
+        <option value="autumn">秋 · 金黄</option><option value="winter">冬 · 疏枝</option>
+      </select></label></p>
+      <div class="spots">
+        <button type="button" data-spot="0,aerial,0.12,0.48,1">新街口全景</button>
+        <button type="button" data-spot="0,monument,0.23,-0.09,1">孙中山铜像</button>
+        <button type="button" data-spot="38,chase,0,0,1">向北试驾</button>
+        <button type="button" data-spot="73,walk,0.24,-0.05,1">中山路站</button>
+        <button type="button" data-spot="85,walk,-0.72,-0.24,1">德基转角</button>
+        <button type="button" data-spot="105,walk,0.72,-0.20,-1">金陵饭店</button>
+        <button type="button" data-spot="270,walk,0.66,-0.14,-1">梧桐与街店</button>
+        <button type="button" data-spot="67.32,walk,-0.57,0.27,-1">步道行人</button>
+        <button type="button" data-spot="78.8,walk,1.24,0.30,1">站台候车</button>
+        <button type="button" data-spot="115.5,walk,0.87,-0.13,-1">饭店门廊</button>
+        <button type="button" data-spot="126,walk,-0.69,-0.11,1">德基正门</button>
+        <button type="button" id="park-tour">靠边停车</button>
+      </div>
+      <p><a href="./zhongshan.html?person=1">人物样板 · 近看皮肤、头发与步态 ↗</a></p>
+      <p><a href="./zhongshan.html?person=1&amp;compare=1">步态对比 · 同屏查看旧版与真人动捕 ↗</a></p>
+      <p><b>驾驶</b>　W 前进，S 制动，松开再按 S 倒车，A / D 转向，空格手刹。V 换车，R 复位。</p>
+      <p><b>靠边停车</b>　P 开始或退出。练习从 64 米处出发，自动限速。按提示靠右，把整辆车停进标记内，回正并停稳 1.5 秒。此车位仅供游戏练习。</p>
+      <p><b>视角</b>　C 切换机位。拖动环视，滚轮调焦。步行模式沿人行道移动，按 Q 切换街道两侧。H 隐藏或恢复界面。</p>
+      <p><b>范围</b>　路口中心至北向 300 米。驾驶从 38 米处出发，在尽头停车。步行与俯瞰为独立观察机位，不改变主城存档。</p>
+      <p>根据项目道路、试点建筑轮廓与街口照片建模。店招、立面细节、街具与交通为艺术还原，非现场测绘。<a href="./docs/ATTRIBUTION.md" target="_blank" rel="noopener">来源与署名</a></p>
+      <button>继续探索</button>
+    </form>
+  </dialog>
+  <div id="loading"><img src="./assets/plan/mark.svg" width="44" height="44" alt=""><strong>中山路 · 新街口</strong><span id="loadText">正在装配街区…</span></div>
+  <script type="module" src="./js/street/main.js"></script>
+</body>
+</html>
